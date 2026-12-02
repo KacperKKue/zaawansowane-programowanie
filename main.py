@@ -1,103 +1,72 @@
-from fastapi import FastAPI
-import csv
 
-from Links import Links
-from Movie import Movie
-from Rating import Rating
-from Tag import Tag
+from fastapi import FastAPI, Depends
+from sqlalchemy.orm import Session
+
+from database import get_db
+from models import Movie, Link, Rating, Tag
+
 
 app = FastAPI()
 
 
-@app.get("/links")
-def links_endpoint():
-    return get_links()
-
-
-@app.get("/ratings")
-def ratings_endpoint():
-    return get_ratings()
-
-
-@app.get("/tags")
-def tags_endpoint():
-    return get_tags()
+@app.get("/")
+def hello():
+    return {"hello": "world"}
 
 
 @app.get("/movies")
-def movies_endpoint():
-    return get_movies()
+def get_movies(db: Session = Depends(get_db)):
+    movies = db.query(Movie).all()
+
+    return [
+        {
+            "id": movie.id,
+            "title": movie.title,
+            "genres": movie.genres
+        }
+        for movie in movies
+    ]
 
 
-def get_movies():
-    movies = []
+@app.get("/links")
+def get_links(db: Session = Depends(get_db)):
+    links = db.query(Link).all()
 
-    with open("data/movies.csv", "r", encoding="utf-8-sig") as file:
-        reader = csv.DictReader(file)
-
-        for row in reader:
-            movie = Movie(
-                row["movieId"],
-                row["title"],
-                row["genres"]
-            )
-
-            movies.append(movie.__dict__)
-
-    return movies
+    return [
+        {
+            "movieId": link.id,
+            "imdbId": link.imdbId,
+            "tmdbId": link.tmdbId
+        }
+        for link in links
+    ]
 
 
-def get_links():
-    links = []
+@app.get("/ratings")
+def get_ratings(db: Session = Depends(get_db)):
+    ratings = db.query(Rating).all()
 
-    with open("data/links.csv", "r", encoding="utf-8-sig") as file:
-        reader = csv.DictReader(file)
-
-        for row in reader:
-            link = Links(
-                row["movieId"],
-                row["imdbId"],
-                row["tmdbId"]
-            )
-
-            links.append(link.__dict__)
-
-    return links
+    return [
+        {
+            "userId": rating.userId,
+            "movieId": rating.movieId,
+            "rating": rating.rating,
+            "timestamp": rating.timestamp
+        }
+        for rating in ratings
+    ]
 
 
-def get_ratings():
-    ratings = []
+@app.get("/tags")
+def get_tags(db: Session = Depends(get_db)):
+    tags = db.query(Tag).all()
 
-    with open("data/ratings.csv", "r", encoding="utf-8-sig") as file:
-        reader = csv.DictReader(file)
-
-        for row in reader:
-            rating = Rating(
-                row["userId"],
-                row["movieId"],
-                row["rating"],
-                row["timestamp"]
-            )
-
-            ratings.append(rating.__dict__)
-
-    return ratings
-
-
-def get_tags():
-    tags = []
-
-    with open("data/tags.csv", "r", encoding="utf-8-sig") as file:
-        reader = csv.DictReader(file)
-
-        for row in reader:
-            tag = Tag(
-                row["userId"],
-                row["movieId"],
-                row["tag"],
-                row["timestamp"]
-            )
-
-            tags.append(tag.__dict__)
-
-    return tags
+    return [
+        {
+            "userId": tag.userId,
+            "movieId": tag.movieId,
+            "tag": tag.tag,
+            "timestamp": tag.timestamp
+        }
+        for tag in tags
+    ]
